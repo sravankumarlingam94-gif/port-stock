@@ -180,7 +180,7 @@ export async function forge(o){
   /* a slow phone gets a lighter picture */if(busy&&dt>.036&&dpr>1.01&&++slow>14){slow=0;dpr=Math.max(1,dpr*.8);size()}else if(dt<.028)slow=Math.max(0,slow-.3)};
  if(document.fonts?.load)try{await Promise.race([document.fonts.load('850 100px Archivo'),new Promise(r=>setTimeout(r,1200))])}catch(e){}
  const show=x=>{it=x;stageOf(x.kind||'rake');shown=Math.min(MX,x.n);full=x.full;fill=cl(x.fill||0,0,1);sail=x.sail?1:0;floor.material.uniforms.uV.value=sail;letters(x.word);lands.clear()};
- const api={set(x,now){show(x);size();if(now||T0<0){T0=calm?99:0}if(calm)draw()},
+ const api={set(x,now){show(x);gone=0;go=0;after=null;size();if(now||T0<0){T0=calm?99:0}draw()},
   next(x){if(calm||!run){show(x);T0=99;draw();return}after=()=>{show(x);T0=0};if(!gone)gone=.001},
   drag(x,y){sx=cl(x,-1,1);sy=cl(y||0,-1,1)},fling(){},hit(){fl=1},run(b){run=b},size,pad(t,b,now){if(now||calm||!run){box={t,b};goal=null;place();if(calm)draw()}else goal={t,b}},
   sleep(){run=false;R.setSize(2,2,false)},step,redraw:()=>draw(),now:()=>({t:T0,shown,dpr,gone,info:R.info.render}),stop(){alive=false;R.dispose()}};
