@@ -57,6 +57,7 @@ const shipG=()=>{const W='#e9e6dd',YE='#f0a51a',DK='#1a242b',ao=y=>mix(.62,1,cl(
  const fo=joiner(ao);fo.rod('#cfcabd',.4,[0,20,87],[0,33,87]).box('#cfcabd',4,.3,.3,0,30.5,87).box('#59646a',3,1.6,2.2,-4,20.2,85).box('#59646a',3,1.6,2.2,4,20.2,85).add(C12,'#2a3339',-6.8,20.8,91,[.6,1.2,.6]).add(C12,'#2a3339',6.8,20.8,91,[.6,1.2,.6]).box('#ff6a1f',3.2,2.6,8,0,24.5,-93,-.5);
  return{hat:hat.geo(),h1:h1.geo(),h2:h2.geo(),h3:h3.geo(),fn:fn.geo(),win:win.geo(),cr:cr.geo(),fo:fo.geo(),hull:hullG()}};
 const soft=(n,f)=>{const c=document.createElement('canvas');c.width=c.height=n;f(c.getContext('2d'),n);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t};
+export{joiner,bnc,soft,C12,C24};
 export async function forge(o){
  const cv=o.canvas,R=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.12;R.setClearColor('#07080a',1);
  let dpr=Math.min(o.dpr||devicePixelRatio||1,2),W=1,H=1;const calm=!!o.calm,S=new T.Scene(),cam=new T.PerspectiveCamera(36,1,1,900),HZ=new T.Color('#4a2a15');S.fog=new T.Fog(HZ,60,330);
@@ -88,7 +89,7 @@ export async function forge(o){
  /* way of the track, from near to far */
  const WAY=[[-8.4,18],[-3.6,31.5],[2.1,46],[7.2,62],[9.0,82],[4.4,106],[-8,136],[-25,172],[-44,222],[-58,290],[-66,380]].map(p=>new T.Vector3(p[0],0,-p[1])),cr=new T.CatmullRomCurve3(WAY,false,'centripetal'),LN=cr.getLength(),NS=720,LU=cr.getSpacedPoints(NS);
  const at=(s,off,v)=>{const u=cl(s/LN,0,.9999)*NS,i=Math.floor(u),f=u-i,a=LU[i],b=LU[i+1],c=LU[Math.max(0,i-3)],e=LU[Math.min(NS,i+4)];let dx=e.x-c.x,dz=e.z-c.z;const l=Math.hypot(dx,dz);dx/=l;dz/=l;v.x=mix(a.x,b.x,f)-dz*off;v.z=mix(a.z,b.z,f)+dx*off;v.a=Math.atan2(-dx,-dz);return v},A1={},A2={};
- const GAP=5.0,NW=24,MX=4,world=new T.Group();S.add(world);
+ const GAP=5.0,NW=24,MX=6,world=new T.Group();S.add(world);
  const G0=engine(),gw=wagon(0),gwf=wagon(1),gh=heap(),glassM=new T.MeshStandardMaterial({color:'#04070a',roughness:.10,metalness:.75,envMapIntensity:1.5}),M=new T.Matrix4(),Q=new T.Quaternion(),Eu=new T.Euler(),V=new T.Vector3(),Sc=new T.Vector3();
  const set=(m,i,x,y,z,ry,sx,sy,sz,rx=0,rz=0)=>{Eu.set(rx,ry,rz,'YXZ');Q.setFromEuler(Eu);M.compose(V.set(x,y,z),Q,Sc.set(sx,sy,sz));m.setMatrixAt(i,M)};
  /* the same objects once more, upside down below the polished floor */
@@ -140,8 +141,8 @@ export async function forge(o){
   /* the old rake leaves, the next one is put together */
   if(gone){gone+=dt;go=Math.pow(gone,2.4)*62;if(gone>.80){gone=0;go=0;const f=after;after=null;f&&f()}}if(!q)draw()};
  const draw=()=>{if(kind==='ship')return drawS();const n=Math.max(1,shown),t=T0<0?99:T0,none=shown===0;const roll=(1-sm(cl((t-DUR(n)+.35)/2.6,0,1)))*4.6;lit+=((none?0:cl((t-1.15)*4,0,1))-lit)*.35;if(calm)lit=none?0:1;const flick=t>1.1&&t<1.5&&!calm?(Math.sin(time*70)>0?1:.25):1;
-  const F1=n>2?0:1,cx0=trk.slice(F1,F1+n).reduce((q,z)=>q+z.x,0)/n,NU=n>2?16:n>1?20:NW,AC=none?0:n;eng.forEach(m=>{m.count=AC;m.mir.count=AC});wag.count=AC*NE;wag.mir.count=AC*NE;waf.count=AC*(NU-NE);hea.count=AC*NU;
-  const cz=mix(16,0,sm(cl(t/3.2,0,1)))*(calm?0:1);cam.position.set(cx0+(n>2?1.8:0)+px*3.2+Math.sin(time*.21)*.35,CH*(1+py*.22)+cz*.35+Math.sin(time*.27)*.12,(D-1)*30+cz);cam.lookAt(cam.position.x+px*-6.5+0,cam.position.y,cam.position.z-100);cam.updateMatrixWorld();world.rotation.y=0;
+  const F1=(MX-n)>>1,cx0=trk.slice(F1,F1+n).reduce((q,z)=>q+z.x,0)/n,NU=n>4?12:n>2?16:n>1?20:NW,AC=none?0:n;eng.forEach(m=>{m.count=AC;m.mir.count=AC});wag.count=AC*NE;wag.mir.count=n>3?0:AC*NE;waf.count=AC*(NU-NE);hea.count=AC*NU;
+  const cz=mix(16,0,sm(cl(t/3.2,0,1)))*(calm?0:1);cam.position.set(cx0+(n>4?3.4:n>2?1.8:0)+px*3.2+Math.sin(time*.21)*.35,CH*(1+py*.22)+cz*.35+Math.sin(time*.27)*.12,(D-1)*30+cz);cam.lookAt(cam.position.x+px*-6.5+0,cam.position.y,cam.position.z-100);cam.updateMatrixWorld();world.rotation.y=0;
   for(let k=0;k<AC;k++){const on=true,off=trk[F1+k].x,dl=k*.2,s0=17.2+(n-1-k)*7.5*(n>1?1:0)+roll-go*(1+k*.08);
       const a=at(Math.max(0,s0+3.6),off,A1),x1=a.x,z1=a.z,b=at(Math.max(0,s0+14),off,A2),an=Math.atan2(x1-b.x,z1-b.z),fx=x1+Math.sin(an)*3.6,fz=z1+Math.cos(an)*3.6,out=s0<-14;
    const dr=[bnc(t,.10+dl,.42),bnc(t,.24+dl,.44),bnc(t,.42+dl,.50),bnc(t,.80+dl,.42)],hi=[9,10,13,14],v=on&&!out?1:0;
