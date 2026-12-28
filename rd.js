@@ -13,11 +13,12 @@ const TM=/\b\d{1,2}\s*[:.]\s*\d{2}\s*(?:a\.?m\.?|p\.?m\.?|hours|hrs?\.?|h)(?![a-
 const LN=/^\(?\d{1,2}\s?[.)]\s?(?=[A-Za-z("'])|^\(?\d{1,2}[.)]\s+(?=\S)|^\d{1,2}\s?[-:]\s?(?=(?!rakes?\b|rks?\b|nos?\b|mts?\b)[A-Za-z])/i;
 const strip=s=>s.replace(DT,' ').replace(DW,' ').replace(TM,' ');
 /* numbers with the unit written after them */
-const nums=s=>{const o=[];for(const m of strip(s).matchAll(/(?<![A-Za-z0-9.])(\d{1,3}(?:,\d{2,3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?![A-Za-z]*\d)/g)){const a=strip(s).slice(m.index+m[0].length,m.index+m[0].length+12).toLowerCase(),v=+m[1].replace(/,/g,'');if(/^\s*%/.test(a))continue;o.push({v,u:/^\s*\.?\s*(?:m\.?\s?t|tonne|tons?\b|te\b)/.test(a)?'mt':/^\s*\.?\s*(?:nos?\b|rakes?\b|rks?\b)/.test(a)?'n':''})}return o};
+const nums=s=>{const o=[];for(const m of strip(s).matchAll(/(?<![A-Za-z0-9.])(\d{1,3}(?:,\d{2,3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?![A-Za-z]*\d)/g)){const a=strip(s).slice(m.index+m[0].length,m.index+m[0].length+12).toLowerCase(),v=+m[1].replace(/,/g,'');if(/^\s*%|^\s*\.?\s*(?:box|wagon|wgn)/.test(a))continue;o.push({v,u:/^\s*\.?\s*(?:m\.?\s?t|tonne|tons?\b|te\b)/.test(a)?'mt':/^\s*\.?\s*(?:nos?\b|rakes?\b|rks?\b)/.test(a)?'n':''})}return o};
 /* what a line is about */
 const kind=s=>{const t=' '+strip(s).toLowerCase()+' ',rk=/\brakes?\b|\brks?\b/.test(t),ve=/vessel|\bships?\b|\bvsls?\b|\bm\.?\s?v\.?\s/.test(t),rec=/rece?i|rcvd|recd|recvd|arriv/.test(t),un=/unload|discharg/.test(t),snt=/despatch|dispatch|\bsent\b|\bload\b|loaded|loading|lifted|issue/.test(t.replace(/unload\w*/g,'')),st=/\bstocks?\b|\bbalance\b|\bbal\b\.?/.test(t);
  const cum=/since|beginn|cumulat|\bcum\b|progressive|till\s|up\s?to\s|upto|so far|overall|as on date\s*[:-]|after depart|total\s+\d+\s+v/.test(t),prev=/prev|privi/.test(t)&&!/\bday\b/.test(t),tot=/\btotal\b/.test(t),now=/on\s*date|today|yesterday|previous day|\blast\b|for the day|during the day|\bdaily\b/.test(t);
  const k=(a,x={})=>({k:a,cum,prev,tot,now,...x});
+ if(/loadable/.test(t)&&/avail/.test(t)&&!/after|from/.test(t))return k('avl');
  if(/loadable|wagon|\bb\/?l\b|bill of lading|capacity|moisture|\bgcv\b(?!.*stock)|\bash\b|\bdraft\b|invoice|consumption|plant stock|do expir/.test(t))return k('skip');
  if(/transit|pipe\s*-?\s*line|on the way|en\s?route/.test(t))return k('transit');
  if(/program|\bplan(?:s|ned|ning)?\b|indent|to be loaded|expected/.test(t))return k('skip');
@@ -34,23 +35,26 @@ const kind=s=>{const t=' '+strip(s).toLowerCase()+' ',rk=/\brakes?\b|\brks?\b/.t
 const parts=l=>{const o=[];l=l.replace(/\(([^()]*)\)/g,(m,a)=>{if(!/[a-z]{3}/i.test(a.replace(/rakes?|tonnes?|tons?|nos/gi,''))&&/\d{2}/.test(a))return ' '+a+' ';if(/[a-z]{3}/i.test(a)&&/\d/.test(a))o.push(a);return ' '});const a=l.split(/[;|]\s*|,\s+(?=[A-Za-z])|\.\s+(?=[A-Z][a-z]+\b.*\d)/).filter(x=>x.trim());return[a,o]};
 const RR=/(?<!\d)(1[4-9]\d{7})(?!\d)/g;
 /* one message, or many messages pasted together */
-const full=l=>l.replace(/\bop(?:g|n)?\.?\s*(bal\w*|stock|stk|qty)/gi,'opening $1').replace(/\bcl(?:g|o)?\.?\s*(bal\w*|stock|stk|qty)/gi,'closing $1').replace(/\bstk\b\.?/gi,'stock').replace(/\bbal\b\.?/gi,'balance').replace(/\bqty\b\.?/gi,'qty').replace(/\b(\d{1,2})\s*R\s*[\/&,-]\s*(?=\d)/g,'$1 rakes / ').replace(/(\bNIL\b|\d(?:\s*(?:MTs?|nos?|rakes?)\b\.?)?)\s+(?=(?:(?:book|closing|available|total)\s+)?(?:balance|stock)\b)/gi,'$1, ').replace(/\bM\.\s?V\.?\s/g,'MV ').replace(/\bA\/c\.\s/gi,'A/c ').replace(/\b(Mts?|Nos?)\.(?=\s)/gi,'$1');
+const full=l=>l.replace(/\bnill\b\.?/gi,'NIL').replace(/\bop(?:g|n)?\.?\s*(bal\w*|stock|stk|qty)/gi,'opening $1').replace(/\bcl(?:g|o)?\.?\s*(bal\w*|stock|stk|qty)/gi,'closing $1').replace(/\bstk\b\.?/gi,'stock').replace(/\bbal\b\.?/gi,'balance').replace(/\bqty\b\.?\s*/gi,'qty ').replace(/\b(\d{1,2})\s*R\s*[\/&,-]\s*(?=\d)/g,'$1 rakes / ').replace(/(\bNIL\b|\d(?:\s*(?:MTs?|nos?|rakes?)\b\.?)?)\s+(?=(?:(?:book|closing|available|total)\s+)?(?:balance|stock)\b)/gi,'$1, ').replace(/\bM\.\s?V\.?\s/g,'MV ').replace(/\bA\/c\.\s/gi,'A/c ').replace(/\b(Mts?|Nos?)\.(?=\s)/gi,'$1');
 export const readText=(txt,o={})=>{
- const lines=String(txt).replace(/\r/g,'').replace(/[*_~`\u200e\u200f\u202a-\u202e]/g,'').replace(/[\u00a0\u2007\u202f\t]/g,' ').replace(/[–—−]/g,'-').split('\n').map(l=>l.trim()).reduce((a,l)=>{const p=a[a.length-1];if(p&&l&&(p.lastIndexOf('(')>p.lastIndexOf(')')&&p.length<160||/[:=]\s*$/.test(p)&&/^\(?\d/.test(l)))a[a.length-1]=p+' '+l;else a.push(l);return a},[]),B=[];let b=null,port=null,pend=null,hp=null,hd=null;
- const open_=(co,same)=>{if(!same)hp=hd=null;b={co:co||null,date:null,secs:{},tx:[],vs:[],rr:[],ph:hp,hd};B.push(b);port=null;pend=null},sec=()=>b.secs[port||'']||(b.secs[port||'']=[]);
+ const lines=String(txt).replace(/\r/g,'').replace(/[*_~`\u200e\u200f\u202a-\u202e]/g,'').replace(/[\u00a0\u2007\u202f\t]/g,' ').replace(/[–—−]/g,'-').split('\n').map(l=>l.trim()).reduce((a,l)=>{const p=a[a.length-1];if(p&&l&&(p.lastIndexOf('(')>p.lastIndexOf(')')&&p.length<160||/[:=]\s*$/.test(p)&&/^\(?\d/.test(l)))a[a.length-1]=p+' '+l;else a.push(l);return a},[]),B=[];let b=null,port=null,pend=null,hp=null,hd=null,lk=null;
+ const open_=(co,same)=>{if(!same)hp=hd=null;b={co:co||null,date:null,secs:{},tx:[],vs:[],rr:[],ph:hp,hd};B.push(b);port=null;pend=null;lk=null},sec=()=>b.secs[port||'']||(b.secs[port||'']=[]);
  open_();
  for(const raw of lines){let l=raw,put=1;if(!l){pend=null;b.tx.push('');continue}
   const wa=l.match(/^\[?\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4},?\s+\d{1,2}:\d{2}(?::\d{2})?\s*(?:[ap]\.?m\.?)?\]?\s*(?:-\s*)?([^:]{1,60}):\s*(.*)$/i);if(wa){open_();b.tx.push(raw);put=0;l=wa[2];if(!l)continue}
-  const cs=coOf(l),has=Object.keys(b.secs).some(k=>b.secs[k].length);
+  if(/^(?:good\s+(?:morning|afternoon|evening|day)|(?:dear|respected)\s+sir|sir\s*[,.]*$)/i.test(l)&&b.tx.some(t=>t.trim()&&!/^(?:good\s|sir\b)/i.test(t)))open_();
+  let cs=coOf(l);const has=Object.keys(b.secs).some(k=>b.secs[k].length);
+  /* 61,650 MT (another company): its share of a loaded or received total, not the start of its own report */
+  if(cs.length&&b.co&&!cs.includes(b.co)){const o=l.replace(/(\d\s*(?:M\.?\s?T\.?s?|tonnes?|tons?)\s*\.?\s*)\([^()]*\)/gi,'$1'),k0=(kind(full(o))||lk||{}).k;if(!coOf(o).length&&!/^(bal|open|avl)$/.test(k0||''))cs=[]}
   if(cs.length===1){if(b.co&&b.co!==cs[0]&&has)open_(cs[0],1);else if(!b.co&&has&&/report|position|a\/c/i.test(l))open_(cs[0]);else if(!b.co)b.co=cs[0];else if(b.co!==cs[0])b.co=cs[0]}
-  else if(has&&/daily\s+report|stock\s+position|position\s+as\s+on/i.test(l))open_();if(put)b.tx.push(raw);
+  else if(has&&/daily\s+(?:coal\s+)?(?:stock\s+)?report|stock\s+position|position\s+as\s+on/i.test(l))open_();if(put)b.tx.push(raw);
   const ds=datesIn(l);if(!b.date&&ds.length&&!/\bet[abcds]\b|sail|berth|loading date|rr date|invoice|commenc|p\.?o\.?\s?no/i.test(l)){b.date=ds[0];b.ph=b.hd=null;hp=port;hd=ds[0]}
   for(const m of l.matchAll(VN)){const n=m[0].replace(/\s+/g,' ').replace(/\s*(?:\bat\b|\beta\b|\betb\b|\betc\b|\(|\bfor\b|\bto\b|\bfrom\b|\bis\b|\bhas\b|\bunload|\bload|\bdischarg|\bsail|\bberth|\bbalance|\bon\b|\bqty).*$/i,'').replace(/^M\.?\s?V\.?/i,'MV').replace(/[ .-]+$/,'').toUpperCase();if(!b.vs.some(v=>v.n===n))b.vs.push({n})}
   const eta=l.match(/\beta\b.*?(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{2,4})/i);if(eta&&b.vs.length){const d=ymd(eta[1],eta[2],eta[3]);if(d)Object.assign(b.vs[b.vs.length-1],{eta:d,ep:portOf(l)[0]||port||hp})}
-  l=full(l);const okP=c=>!/\bet[abcds]\b|sailing|from\s+parad/i.test(c),ps=okP(l)?portOf(l):[];if(ps.length){port=ps[0];if(!has)hp=port}l=l.replace(LN,'');
+  l=full(l);const okP=c=>!/\bet[abcds]\b|sailing|(?<!report\s)from\s+parad/i.test(c),ps=okP(l)?portOf(l):[];if(ps.length){port=ps[0];if(!has)hp=port}l=l.replace(LN,'');
   const rr=[...l.matchAll(RR)].map(m=>m[1]);if(rr.length){const w=nums(l.replace(RR,' ')).filter(n=>n.v>=1500&&n.v<=6000);rr.forEach((r,i)=>b.rr.push({rr:r,mt:w[i]?.v??null}));l=l.replace(RR,' ')}
   const[a,par]=parts(l);let was=null;
-  a.forEach(c=>{const cp=okP(c)?portOf(c):[];if(cp.length)port=cp[0];let kd=kind(c),n=nums(c);if(kd&&kd.k==='q'&&was&&/^(rin|rout|rake)$/.test(was.k))kd=was;if(!kd&&n.length&&was&&n.some(x=>x.u==='mt'))kd=was;if(kd)was=kd;if(!n.length&&/\bnil\b|\bzero\b|:\s*-+\s*$/i.test(c))n=[{v:0,u:''}];
+  a.forEach(c=>{const cp=okP(c)?portOf(c):[];if(cp.length)port=cp[0];let kd=kind(c),n=nums(c);if(kd&&kd.k==='q'&&was&&/^(rin|rout|rake)$/.test(was.k))kd=was;if(!kd&&n.length&&was&&n.some(x=>x.u==='mt'))kd=was;if(kd)was=lk=kd;if(!n.length&&/\bnil\b|\bzero\b|:\s*-+\s*$/i.test(c))n=[{v:0,u:''}];
    if(kd){if(n.length){sec().push({...kd,n,c});pend=null}else pend=kd}
    else if(n.length&&pend){sec().push({...pend,n,c});pend=null}});
   par.forEach(c=>{const kd=kind(c),n=nums(c);if(kd&&n.length)sec().push({...kd,n,c,par:1})})}
@@ -67,11 +71,11 @@ const fold=(b,o)=>{const items=[];let any=b.secs['']||[];const ks=Object.keys(b.
   if(it.mt==null&&it.n===0)it.mt=0;
   const cw=q(mq,r=>r.cum&&big(r).length)[0];if(cw){it.cmt=big(cw)[0].v}
   /* vessel */
-  const vq=L?['vl','qout']:['vu','qin'],v=q(vq,r=>day(r)&&r.n.length),V=v.find(r=>r.now)||v[0];if(V){const x=big(V)[0]||V.n[0];it.ves=x.v}
+  const td=R.some(r=>r.now&&/^(r|q|v)/.test(r.k)),vq=L?['vl','qout']:['vu','qin'],v=q(vq,r=>day(r)&&r.n.length&&!(td&&r.tot&&!r.now)),V=v.find(r=>r.now)||v[0];if(V){const x=big(V)[0]||V.n[0];it.ves=x.v}
   const cv=q(vq,r=>r.cum&&big(r).length)[0];if(cv)it.cves=big(cv)[0].v;
   /* stock */
   const op=q(['open'],r=>r.n.length)[0];if(op)it.open=(big(op)[0]||op.n[0]).v;
-  const bl=q(['bal'],r=>r.n.length).map(r=>({r,v:(big(r).slice(-1)[0]||r.n.slice(-1)[0]).v}));
+  const b0=q(['bal'],r=>r.n.length),bl=(b0.length?b0:q(['avl'],r=>r.n.length)).map(r=>({r,v:(big(r).slice(-1)[0]||r.n.slice(-1)[0]).v}));
   if(bl.length){const s=bl.reduce((t,x)=>t+x.v,0),one=bl.find(x=>bl.length>2&&Math.abs(s-2*x.v)<=1.5)||bl.find(x=>/\bbook\b/i.test(x.r.c))||bl.find(x=>/closing/i.test(x.r.c))||bl.find(x=>x.r.tot)||bl[bl.length-1];it.bal=one.v}
   const tr=q(['transit'],r=>r.n.length)[0];if(tr)it.transit=tr.n[0].v;const ob=q(['onb'],r=>r.n.length)[0];if(ob)it.onb=(big(ob)[0]||ob.n[0]).v;
   if(it.bal!=null||it.n!=null||it.mt!=null||it.ves!=null)items.push(it)};
