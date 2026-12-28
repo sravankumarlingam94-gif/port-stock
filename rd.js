@@ -8,7 +8,9 @@ const portOf=t=>PTS.filter(p=>p[1].test(t)).map(p=>p[0]);
 const p2=n=>String(n).padStart(2,'0'),ymd=(d,m,y)=>{d=+d;m=+m;y=+y;if(y<100)y+=2000;return d>0&&d<32&&m>0&&m<13&&y>2020&&y<2100?y+'-'+p2(m)+'-'+p2(d):null};
 const DT=/\b(\d{1,2})\s?[.\/-]\s?(\d{1,2})\s?[.\/-]\s?(\d{4}|\d{2})\b/g,MON='jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec',DW=new RegExp('\\b(\\d{1,2})(?:st|nd|rd|th)?[\\s.-]*('+MON+')[a-z]*[\\s.,-]*(\\d{4}|\\d{2})\\b','gi');
 const datesIn=s=>{const o=[];for(const m of s.matchAll(DT)){const d=ymd(m[1],m[2],m[3]);if(d)o.push(d)}for(const m of s.matchAll(DW)){const d=ymd(m[1],MON.split('|').indexOf(m[2].toLowerCase())+1,m[3]);if(d)o.push(d)}return o};
-const TM=/\b\d{1,2}\s*[:.]\s*\d{2}\s*(?:a\.?m\.?|p\.?m\.?|hours|hrs?\.?|h)(?![a-z])|\b\d{3,4}\s*(?:hours|hrs?\.?)(?![a-z])|\b(?:last\s+)?24\s*(?:hours|hrs?\.?)(?![a-z])|\b\d{1,2}\s*(?:a\.?m\.?|p\.?m\.?)(?![a-z])/gi;
+const TM=/\b\d{1,2}\s*[:.]\s*\d{2}\s*(?:a\.?m\.?|p\.?m\.?|hours|hrs?\.?|h)(?![a-z])|\b\d{3,4}\s*(?:hours|hrs?\.?|a\.?m\.?|p\.?m\.?)(?![a-z])|\b(?:last\s+)?24\s*(?:hours|hrs?\.?)(?![a-z])|\b\d{1,2}\s*(?:a\.?m\.?|p\.?m\.?)(?![a-z])|\b\d{1,2}:\d{2}(?::\d{2})?(?!\d)|(?<![\d,.])0[1-9][0-5]\d(?![\d,]|\.\d|\s*\.?\s*(?:m\.?\s?t|ton|te\b))/gi;
+/* the number in front of a line of a list: 2.Coal stock, 3) Rakes, 4- Balance */
+const LN=/^\(?\d{1,2}\s?[.)]\s?(?=[A-Za-z("'])|^\(?\d{1,2}[.)]\s+(?=\S)|^\d{1,2}\s?[-:]\s?(?=(?!rakes?\b|rks?\b|nos?\b|mts?\b)[A-Za-z])/i;
 const strip=s=>s.replace(DT,' ').replace(DW,' ').replace(TM,' ');
 /* numbers with the unit written after them */
 const nums=s=>{const o=[];for(const m of strip(s).matchAll(/(?<![A-Za-z0-9.])(\d{1,3}(?:,\d{2,3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?![A-Za-z]*\d)/g)){const a=strip(s).slice(m.index+m[0].length,m.index+m[0].length+12).toLowerCase(),v=+m[1].replace(/,/g,'');if(/^\s*%/.test(a))continue;o.push({v,u:/^\s*\.?\s*(?:m\.?\s?t|tonne|tons?\b|te\b)/.test(a)?'mt':/^\s*\.?\s*(?:nos?\b|rakes?\b|rks?\b)/.test(a)?'n':''})}return o};
@@ -18,7 +20,7 @@ const kind=s=>{const t=' '+strip(s).toLowerCase()+' ',rk=/\brakes?\b|\brks?\b/.t
  const k=(a,x={})=>({k:a,cum,prev,tot,now,...x});
  if(/loadable|wagon|\bb\/?l\b|bill of lading|capacity|moisture|\bgcv\b(?!.*stock)|\bash\b|\bdraft\b|invoice|consumption|plant stock|do expir/.test(t))return k('skip');
  if(/transit|pipe\s*-?\s*line|on the way|en\s?route/.test(t))return k('transit');
- if(/program|\bplan\b|\bplanned\b|indent|to be loaded|expected/.test(t))return k('skip');
+ if(/program|\bplan(?:s|ned|ning)?\b|indent|to be loaded|expected/.test(t))return k('skip');
  if(/\bet[abcds]\b|sailing|sailed|berth|nominat|laycan/.test(t))return k('ship');
  if(/opening/.test(t)||st&&/yesterday|previous\s*day/.test(t))return k(rk&&!st?'skip':'open');
  if(/on\s?board|in vessel|aboard|\brob\b/.test(t)&&!rk)return k('onb');
@@ -34,18 +36,18 @@ const RR=/(?<!\d)(1[4-9]\d{7})(?!\d)/g;
 /* one message, or many messages pasted together */
 const full=l=>l.replace(/\bop(?:g|n)?\.?\s*(bal\w*|stock|stk|qty)/gi,'opening $1').replace(/\bcl(?:g|o)?\.?\s*(bal\w*|stock|stk|qty)/gi,'closing $1').replace(/\bstk\b\.?/gi,'stock').replace(/\bbal\b\.?/gi,'balance').replace(/\bqty\b\.?/gi,'qty').replace(/\b(\d{1,2})\s*R\s*[\/&,-]\s*(?=\d)/g,'$1 rakes / ').replace(/(\bNIL\b|\d(?:\s*(?:MTs?|nos?|rakes?)\b\.?)?)\s+(?=(?:(?:book|closing|available|total)\s+)?(?:balance|stock)\b)/gi,'$1, ').replace(/\bM\.\s?V\.?\s/g,'MV ').replace(/\bA\/c\.\s/gi,'A/c ').replace(/\b(Mts?|Nos?)\.(?=\s)/gi,'$1');
 export const readText=(txt,o={})=>{
- const lines=String(txt).replace(/\r/g,'').replace(/[*_~`\u200e\u200f\u202a-\u202e]/g,'').replace(/[\u00a0\u2007\u202f\t]/g,' ').replace(/[–—−]/g,'-').split('\n').map(l=>l.trim()).reduce((a,l)=>{const p=a[a.length-1];if(p&&l&&(p.lastIndexOf('(')>p.lastIndexOf(')')&&p.length<160||/[:=]\s*$/.test(p)&&/^\(?\d/.test(l)))a[a.length-1]=p+' '+l;else a.push(l);return a},[]),B=[];let b=null,port=null,pend=null;
- const open_=co=>{b={co:co||null,date:null,secs:{},tx:[],vs:[],rr:[]};B.push(b);port=null;pend=null},sec=()=>b.secs[port||'']||(b.secs[port||'']=[]);
+ const lines=String(txt).replace(/\r/g,'').replace(/[*_~`\u200e\u200f\u202a-\u202e]/g,'').replace(/[\u00a0\u2007\u202f\t]/g,' ').replace(/[–—−]/g,'-').split('\n').map(l=>l.trim()).reduce((a,l)=>{const p=a[a.length-1];if(p&&l&&(p.lastIndexOf('(')>p.lastIndexOf(')')&&p.length<160||/[:=]\s*$/.test(p)&&/^\(?\d/.test(l)))a[a.length-1]=p+' '+l;else a.push(l);return a},[]),B=[];let b=null,port=null,pend=null,hp=null,hd=null;
+ const open_=(co,same)=>{if(!same)hp=hd=null;b={co:co||null,date:null,secs:{},tx:[],vs:[],rr:[],ph:hp,hd};B.push(b);port=null;pend=null},sec=()=>b.secs[port||'']||(b.secs[port||'']=[]);
  open_();
  for(const raw of lines){let l=raw,put=1;if(!l){pend=null;b.tx.push('');continue}
   const wa=l.match(/^\[?\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4},?\s+\d{1,2}:\d{2}(?::\d{2})?\s*(?:[ap]\.?m\.?)?\]?\s*(?:-\s*)?([^:]{1,60}):\s*(.*)$/i);if(wa){open_();b.tx.push(raw);put=0;l=wa[2];if(!l)continue}
   const cs=coOf(l),has=Object.keys(b.secs).some(k=>b.secs[k].length);
-  if(cs.length===1){if(b.co&&b.co!==cs[0]&&has)open_(cs[0]);else if(!b.co&&has&&/report|position|a\/c/i.test(l))open_(cs[0]);else if(!b.co)b.co=cs[0];else if(b.co!==cs[0])b.co=cs[0]}
+  if(cs.length===1){if(b.co&&b.co!==cs[0]&&has)open_(cs[0],1);else if(!b.co&&has&&/report|position|a\/c/i.test(l))open_(cs[0]);else if(!b.co)b.co=cs[0];else if(b.co!==cs[0])b.co=cs[0]}
   else if(has&&/daily\s+report|stock\s+position|position\s+as\s+on/i.test(l))open_();if(put)b.tx.push(raw);
-  const ds=datesIn(l);if(!b.date&&ds.length&&!/\bet[abcds]\b|sail|berth|loading date|rr date|invoice|commenc|p\.?o\.?\s?no/i.test(l))b.date=ds[0];
+  const ds=datesIn(l);if(!b.date&&ds.length&&!/\bet[abcds]\b|sail|berth|loading date|rr date|invoice|commenc|p\.?o\.?\s?no/i.test(l)){b.date=ds[0];b.ph=b.hd=null;hp=port;hd=ds[0]}
   for(const m of l.matchAll(VN)){const n=m[0].replace(/\s+/g,' ').replace(/\s*(?:\bat\b|\beta\b|\betb\b|\betc\b|\(|\bfor\b|\bto\b|\bfrom\b|\bis\b|\bhas\b|\bunload|\bload|\bdischarg|\bsail|\bberth|\bbalance|\bon\b|\bqty).*$/i,'').replace(/^M\.?\s?V\.?/i,'MV').replace(/[ .-]+$/,'').toUpperCase();if(!b.vs.some(v=>v.n===n))b.vs.push({n})}
-  const eta=l.match(/\beta\b.*?(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{2,4})/i);if(eta&&b.vs.length){const d=ymd(eta[1],eta[2],eta[3]);if(d)b.vs[b.vs.length-1].eta=d}
-  l=full(l);const okP=c=>!/\bet[abcds]\b|sailing|from\s+parad/i.test(c),ps=okP(l)?portOf(l):[];if(ps.length)port=ps[0];
+  const eta=l.match(/\beta\b.*?(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{2,4})/i);if(eta&&b.vs.length){const d=ymd(eta[1],eta[2],eta[3]);if(d)Object.assign(b.vs[b.vs.length-1],{eta:d,ep:portOf(l)[0]||port||hp})}
+  l=full(l);const okP=c=>!/\bet[abcds]\b|sailing|from\s+parad/i.test(c),ps=okP(l)?portOf(l):[];if(ps.length){port=ps[0];if(!has)hp=port}l=l.replace(LN,'');
   const rr=[...l.matchAll(RR)].map(m=>m[1]);if(rr.length){const w=nums(l.replace(RR,' ')).filter(n=>n.v>=1500&&n.v<=6000);rr.forEach((r,i)=>b.rr.push({rr:r,mt:w[i]?.v??null}));l=l.replace(RR,' ')}
   const[a,par]=parts(l);let was=null;
   a.forEach(c=>{const cp=okP(c)?portOf(c):[];if(cp.length)port=cp[0];let kd=kind(c),n=nums(c);if(kd&&kd.k==='q'&&was&&/^(rin|rout|rake)$/.test(was.k))kd=was;if(!kd&&n.length&&was&&n.some(x=>x.u==='mt'))kd=was;if(kd)was=kd;if(!n.length&&/\bnil\b|\bzero\b|:\s*-+\s*$/i.test(c))n=[{v:0,u:''}];
@@ -55,13 +57,13 @@ export const readText=(txt,o={})=>{
  return B.map(b=>fold(b,o)).filter(b=>b.items.length||b.vs.length&&b.co)};
 /* turns the lines of one message into figures */
 const fold=(b,o)=>{const items=[];let any=b.secs['']||[];const ks=Object.keys(b.secs).filter(k=>k);if(ks.length===1&&any.length){b.secs[ks[0]]=[...any,...b.secs[ks[0]]];any=[]}
- const go=(port,R)=>{const L=port==='Paradip'||(!port&&o.kind==='L'),big=r=>r.n.filter(n=>n.u==='mt'||(n.u!=='n'&&n.v>=400)),sm=r=>r.n.filter(n=>n.u!=='mt'&&n.v<=40&&Number.isInteger(n.v)&&(n.u==='n'||!/^q/.test(r.k))),it={port:port||null,n:null,mt:null,ves:null,bal:null,open:null,cn:null,cmt:null,cves:null,transit:null,onb:null};
+ const go=(port,R)=>{const L=port==='Paradip'||(!port&&o.kind==='L'),big=r=>r.n.filter(n=>n.u==='mt'||(n.u!=='n'&&n.v>=(/^r/.test(r.k)?2000:400))),sm=r=>r.n.filter(n=>n.u!=='mt'&&n.v<=15&&Number.isInteger(n.v)&&(n.u==='n'||!/^q/.test(r.k))),it={port:port||null,n:null,mt:null,ves:null,bal:null,open:null,cn:null,cmt:null,cves:null,transit:null,onb:null};
   const q=(ks,f=()=>true)=>R.filter(r=>ks.includes(r.k)&&f(r)),day=r=>!r.cum&&!r.prev;
   /* rakes of the day */
   const rk=L?['rin','rake','qin']:['rout','rake','qout'],a=q(rk,r=>day(r)&&sm(r).length),pickN=a.find(r=>r.now)||a.find(r=>!r.tot)||a.find(r=>r.tot);if(pickN)it.n=sm(pickN)[0].v;
   const all=q(rk).flatMap(r=>r.n.filter(n=>n.u!=='mt'&&n.v>40&&n.v<5000&&(n.u==='n'||r.cum||r.tot)).map(n=>n.v));if(all.length)it.cn=Math.max(...all);
   /* quantity of the day */
-  const mq=L?['rin','rake','qin','q']:['rout','rake','qout','q'],w=q(mq,r=>day(r)&&big(r).length),fit=r=>!it.n||big(r)[0].v/it.n>=2000&&big(r)[0].v/it.n<=4800,W=w.find(r=>r.now&&fit(r))||w.find(r=>!r.tot&&fit(r))||w.find(fit)||w.find(r=>r.k!=='q');if(W&&it.n!==0)it.mt=big(W)[0].v;
+  const mq=L?['rin','rake','qin','q']:['rout','rake','qout','q'],w=q(mq,r=>day(r)&&big(r).length&&big(r)[0].v<=62250),fit=r=>!it.n||big(r)[0].v/it.n>=2000&&big(r)[0].v/it.n<=4800,W=w.find(r=>r.now&&fit(r))||w.find(r=>!r.tot&&fit(r))||w.find(fit)||w.find(r=>r.k!=='q');if(W&&it.n!==0)it.mt=big(W)[0].v;
   if(it.mt==null&&it.n===0)it.mt=0;
   const cw=q(mq,r=>r.cum&&big(r).length)[0];if(cw){it.cmt=big(cw)[0].v}
   /* vessel */
@@ -74,7 +76,7 @@ const fold=(b,o)=>{const items=[];let any=b.secs['']||[];const ks=Object.keys(b.
   const tr=q(['transit'],r=>r.n.length)[0];if(tr)it.transit=tr.n[0].v;const ob=q(['onb'],r=>r.n.length)[0];if(ob)it.onb=(big(ob)[0]||ob.n[0]).v;
   if(it.bal!=null||it.n!=null||it.mt!=null||it.ves!=null)items.push(it)};
  Object.keys(b.secs).forEach(k=>go(k,b.secs[k]===b.secs['']?any:b.secs[k]));
- return{co:b.co,date:b.date,items,vs:b.vs,rr:b.rr,tx:b.tx.join('\n').trim()}};
+ return{co:b.co,date:b.date||b.hd,ph:b.ph,items,vs:b.vs,rr:b.rr,tx:b.tx.join('\n').trim()}};
 
 /* ---- files ---- */
 const inflate=async u=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
