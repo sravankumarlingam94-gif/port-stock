@@ -80,7 +80,7 @@ export async function yard(o){
  let box={t:70,b:260},goal=null,hy=190,FP=1000,CH=8.7;
  const place=()=>{const free=Math.max(130,H-box.t-box.b),bot=H-box.b,k=Math.max(.42,Math.min(W/412,free/416));hy=box.t+free*.31;FP=1000*k;CH=(bot-hy-10*k)*31.2/FP;cam.fov=2*Math.atan(H/2/FP)*180/PI;cam.aspect=W/H;cam.setViewOffset(W,H,0,H/2-hy,W,H);cam.updateProjectionMatrix();U.uAsp.value=W/H;U.uH.value=1-hy/H;U.uRs.value.set(W*dpr,H*dpr);
   const w=Math.min(W*.95/(wr[0]||.8),free*.31/(wr[1]||.4)*2),h=w*.5,lh=h*(wr[1]||.4);U.uR.value.set(.5,1-Math.max(box.t+lh*.5+3,hy-lh*.42)/H,w/W,h/H)};
- const size=()=>{const r=cv.parentElement.getBoundingClientRect();if(!r.width)return;W=r.width;H=r.height;R.setPixelRatio(dpr);R.setSize(W,H,false);cv.style.width='100%';cv.style.height='100%';place()};
+ const size=()=>{const r=cv.parentElement.getBoundingClientRect(),q=parseFloat(getComputedStyle(cv.parentElement).getPropertyValue('--cut'))||0;if(!r.width)return;W=r.width-q;H=r.height;R.setPixelRatio(dpr);R.setSize(W,H,false);cv.style.width=q?W+'px':'100%';cv.style.height='100%';place()};
  /* one frame */
  let lv=0,to=0,yl=null,T0=-1,time=0,px=0,py=0,sx=0,sy=0,pour=0,puff=0,shake=0,W0=null,run=false,alive=true,slow=0,t0=0,luf=0,spin=0,recl=0;let kA=-1,kT=-1,kV=-1,kF=false;const pos=[...Array(NH+2)].map(()=>null);
  const nOf=v=>v<=0?0:Math.min(NH,Math.ceil(v/UN-1e-9)),part=v=>v-(nOf(v)-1)*UN,Tg=new T.Vector3(),DUR=2.2;

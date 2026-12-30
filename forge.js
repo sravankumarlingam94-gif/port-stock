@@ -133,7 +133,7 @@ export async function forge(o){
  let box={t:70,b:260},goal=null,hy=150,D=1,yaw=0,CH=9;
  const place=()=>{const ves=kind==='ship',free=Math.max(150,H-box.t-box.b),bot=H-box.b;hy=box.t+free*.265;const nn=Math.max(1,shown),fw=W/412;/* the front of the engine stands above the panel */const f=(ves?860:1240)*Math.max(.62,Math.min(fw,free/470));D=nn>1?1+.26*(nn-1):1;CH=ves?(bot-34-hy)*30/f:(bot-26-hy)*30.5/f*D;cam.fov=2*Math.atan(H/2/f)*180/PI;cam.aspect=W/H;cam.near=1;cam.far=900;cam.setViewOffset(W,H,0,H/2-hy,W,H);cam.updateProjectionMatrix();U.uAsp.value=W/H;U.uH.value=1-hy/H;U.uRs.value.set(W*dpr,H*dpr);su.uS.value=f*.62*dpr;
   const w=Math.min(W*.94/(wr[0]||.8),free*.27/(wr[1]||.4)*2),h=w*.5,lh=h*(wr[1]||.4);U.uR.value.set(.5,1-Math.max(box.t+lh*.5+2,hy-lh*.30)/H,w/W,h/H)};
- const size=()=>{const r=cv.parentElement.getBoundingClientRect();if(!r.width)return;W=r.width;H=r.height;R.setPixelRatio(dpr);R.setSize(W,H,false);cv.style.width='100%';cv.style.height='100%';place()};
+ const size=()=>{const r=cv.parentElement.getBoundingClientRect(),q=parseFloat(getComputedStyle(cv.parentElement).getPropertyValue('--cut'))||0;if(!r.width)return;W=r.width-q;H=r.height;R.setPixelRatio(dpr);R.setSize(W,H,false);cv.style.width=q?W+'px':'100%';cv.style.height='100%';place()};
  /* one frame */
  let it=null,kind='rake',fill=0,sail=0,shown=1,full=true,T0=-1,time=0,px=0,py=0,sx=0,sy=0,go=0,gone=0,after=null,run=false,alive=true,slow=0,t0=0,lit=0,fl=0,push=0,last=0,swp=0;const lands=new Set();
  const DUR=n=>2.9+.22*(n-1);
